@@ -16,7 +16,10 @@ class Config:
     FILE_PATH_FERIAS: str = "Férias.xlsx"
     FILE_PATH_GERAL: str = "Planejamento Geral.xlsx"
 
-    # IDs para download automático do Google Drive quando necessário
+    # Pasta pública do Google Drive (descoberta dinâmica de arquivos por nome)
+    GOOGLE_DRIVE_FOLDER_ID: str = "1mXWaC1RkJ65gPdnN4qmbtk2hUwnk6bxk"
+
+    # IDs de fallback para download direto do Google Drive caso a listagem da pasta falhe
     GOOGLE_DRIVE_IDS: Dict[str, str] = {
         "Planejamento Estaleiro.xlsx": "1pk0mmGQjS6VwjOmiQqiVNtu8czh24DoD",
         "Planejamento Geral.xlsx": "1b-fK52KTiiCMzFoDHlwJ4gE_-uwuxPd0",

@@ -2,8 +2,11 @@
 Carregamento, download, validação fail-fast e sanitização de dados com cache (v0.3).
 """
 
+import html
 import os
-from typing import Any, List, Optional, Tuple
+import re
+import unicodedata
+from typing import Any, Dict, List, Optional, Tuple
 import pandas as pd
 import requests
 import streamlit as st
@@ -88,13 +91,59 @@ class DataLoader:
             return False
 
     @staticmethod
+    def _normalize_filename(name: str) -> str:
+        """Normaliza nome de arquivo para comparação insensível a maiúsculas e forma Unicode."""
+        return unicodedata.normalize("NFC", html.unescape(str(name)).strip()).lower()
+
+    @staticmethod
+    @st.cache_data(ttl=300, show_spinner=False)
+    def _list_drive_folder_files(folder_id: str) -> Dict[str, str]:
+        """Lista dinamicamente {nome_normalizado: file_id} de uma pasta pública do Google Drive."""
+        if not folder_id:
+            return {}
+        url = f"https://drive.google.com/embeddedfolderview?id={folder_id}#list"
+        try:
+            resp = requests.get(url, timeout=20)
+            if resp.status_code != 200:
+                return {}
+            entries = re.findall(
+                r'id="entry-([^"]+)".*?<div class="flip-entry-title">([^<]+)</div>',
+                resp.text,
+                re.DOTALL,
+            )
+            return {
+                DataLoader._normalize_filename(title): fid.strip()
+                for fid, title in entries
+                if fid and title
+            }
+        except Exception:
+            return {}
+
+    @staticmethod
     def _ensure_drive_file(filename: str, local_path: str) -> bool:
-        """Garante a existência do arquivo local válido, tentando baixá-lo do Drive se configurado."""
-        drive_id = Config.GOOGLE_DRIVE_IDS.get(filename)
-        if not drive_id:
-            return os.path.exists(local_path) and (not local_path.endswith(".xlsx") or DataLoader._is_valid_xlsx(local_path))
-        if DataLoader._download_from_drive(drive_id, local_path):
-            return True
+        """
+        Garante a existência do arquivo local válido:
+        1. Busca dinamicamente pelo nome dentro da pasta pública do Google Drive (Config.GOOGLE_DRIVE_FOLDER_ID).
+        2. Caso não encontre ou falhe, tenta o ID de fallback em Config.GOOGLE_DRIVE_IDS.
+        3. Por último, utiliza o arquivo local se existir e for válido.
+        """
+        candidate_ids: List[str] = []
+
+        folder_id = getattr(Config, "GOOGLE_DRIVE_FOLDER_ID", None)
+        if folder_id:
+            folder_files = DataLoader._list_drive_folder_files(folder_id)
+            dynamic_id = folder_files.get(DataLoader._normalize_filename(filename))
+            if dynamic_id:
+                candidate_ids.append(dynamic_id)
+
+        fallback_id = Config.GOOGLE_DRIVE_IDS.get(filename)
+        if fallback_id and fallback_id not in candidate_ids:
+            candidate_ids.append(fallback_id)
+
+        for drive_id in candidate_ids:
+            if DataLoader._download_from_drive(drive_id, local_path):
+                return True
+
         return os.path.exists(local_path) and (not local_path.endswith(".xlsx") or DataLoader._is_valid_xlsx(local_path))
 
     @staticmethod
