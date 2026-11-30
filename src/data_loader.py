@@ -59,15 +59,16 @@ class DataLoader:
 
     @staticmethod
     def _download_from_drive(file_id: str, dest_path: str) -> bool:
-        """Realiza o download de arquivo compartilhado do Google Drive com verificação de integridade."""
+        """Realiza o download de arquivo compartilhado do Google Drive com verificação de integridade antes de gravar."""
         url = f"https://drive.google.com/uc?export=download&id={file_id}"
         try:
             resp = requests.get(url, timeout=60)
             if resp.status_code == 200 and len(resp.content) > 1000:
+                # Valida assinatura binária em memória ANTES de sobrescrever o arquivo local
+                if dest_path.endswith(".xlsx") and resp.content[:2] != b"PK":
+                    return False
                 with open(dest_path, "wb") as f:
                     f.write(resp.content)
-                if dest_path.endswith(".xlsx") and not DataLoader._is_valid_xlsx(dest_path):
-                    return False
                 return True
             return False
         except Exception as e:
@@ -88,13 +89,13 @@ class DataLoader:
 
     @staticmethod
     def _ensure_drive_file(filename: str, local_path: str) -> bool:
-        """Garante a existência do arquivo local, tentando baixá-lo do Drive se configurado."""
+        """Garante a existência do arquivo local válido, tentando baixá-lo do Drive se configurado."""
         drive_id = Config.GOOGLE_DRIVE_IDS.get(filename)
         if not drive_id:
-            return os.path.exists(local_path)
+            return os.path.exists(local_path) and (not local_path.endswith(".xlsx") or DataLoader._is_valid_xlsx(local_path))
         if DataLoader._download_from_drive(drive_id, local_path):
             return True
-        return os.path.exists(local_path)
+        return os.path.exists(local_path) and (not local_path.endswith(".xlsx") or DataLoader._is_valid_xlsx(local_path))
 
     @staticmethod
     @st.cache_data(show_spinner="Carregando planilhas...")

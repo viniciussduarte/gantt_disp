@@ -18,8 +18,8 @@ class Config:
 
     # IDs para download automático do Google Drive quando necessário
     GOOGLE_DRIVE_IDS: Dict[str, str] = {
-        "Planejamento Estaleiro.xlsx": "1VYvNJV9V4vUYeQgCA7DjfZY0ggYOpbP3",
-        "Planejamento Geral.xlsx": "1NSP2p69F33kqE_FLvsbfugLjDc2v-fS5",
+        "Planejamento Estaleiro.xlsx": "1pk0mmGQjS6VwjOmiQqiVNtu8czh24DoD",
+        "Planejamento Geral.xlsx": "1b-fK52KTiiCMzFoDHlwJ4gE_-uwuxPd0",
     }
 
     # Ordem canônica de exibição das disciplinas no gráfico e listas
