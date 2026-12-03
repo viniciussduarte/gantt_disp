@@ -109,6 +109,17 @@ class App:
             except MissingColumnError as e:
                 st.error(f"❌ Erro no arquivo enviado: {e}")
                 return
+            if equipe_df is None:
+                st.error("Falha ao carregar a aba Equipe do Planejamento Geral enviado.")
+                return
+
+        if "FunçãoAgrupada" not in equipe_df.columns:
+            funcao_map = {"SUPERVISOR": "LIDERANÇA", "COORDENADOR": "LIDERANÇA"}
+            equipe_df["FunçãoAgrupada"] = (
+                equipe_df["Função"].map(lambda f: funcao_map.get(f, f) if pd.notna(f) else f)
+                if "Função" in equipe_df.columns
+                else pd.Series(pd.NA, index=equipe_df.index, dtype="string")
+            )
 
         equipe_filtered = equipe_df[
             equipe_df["Disciplina"].isin(sel_discs)

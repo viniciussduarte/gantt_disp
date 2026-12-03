@@ -162,6 +162,8 @@ class DataLoader:
                 return None, None
 
         try:
+            if hasattr(file_to_read, "seek"):
+                file_to_read.seek(0)
             # 1. Carregamento da aba Equipe
             equipe_df = pd.read_excel(file_to_read, sheet_name="Equipe")
             equipe_df.columns = equipe_df.columns.astype(str).str.strip()
@@ -190,6 +192,8 @@ class DataLoader:
                     equipe_df[c] = normalize_text(equipe_df[c], uppercase=True)
 
             # 2. Carregamento da aba Planejamento IED
+            if hasattr(file_to_read, "seek"):
+                file_to_read.seek(0)
             plan_df = pd.read_excel(
                 file_to_read,
                 sheet_name="Planejamento IED",
@@ -236,6 +240,8 @@ class DataLoader:
         """
         file_to_read = source or Config.FILE_PATH_FERIAS
         try:
+            if hasattr(file_to_read, "seek"):
+                file_to_read.seek(0)
             df = pd.read_excel(file_to_read)
             df.columns = df.columns.astype(str).str.strip()
             df = apply_column_aliases(df)
@@ -283,6 +289,8 @@ class DataLoader:
                 st.error("Não foi possível obter o Planejamento Geral (nem do Drive nem local).")
                 return None
         try:
+            if hasattr(file_to_read, "seek"):
+                file_to_read.seek(0)
             equipe_df = pd.read_excel(file_to_read, sheet_name="Equipe")
             equipe_df.columns = equipe_df.columns.astype(str).str.strip()
             equipe_df = apply_column_aliases(equipe_df)
@@ -309,6 +317,14 @@ class DataLoader:
                 if c in equipe_df.columns:
                     equipe_df[c] = normalize_text(equipe_df[c], uppercase=True)
 
+            funcao_map = {"SUPERVISOR": "LIDERANÇA", "COORDENADOR": "LIDERANÇA"}
+            if "Função" in equipe_df.columns:
+                equipe_df["FunçãoAgrupada"] = equipe_df["Função"].map(
+                    lambda f: funcao_map.get(f, f) if pd.notna(f) else f
+                )
+            else:
+                equipe_df["FunçãoAgrupada"] = pd.Series(pd.NA, index=equipe_df.index, dtype="string")
+
             return equipe_df
         except MissingColumnError:
             raise
@@ -326,6 +342,8 @@ class DataLoader:
                 st.error("Não foi possível obter o Planejamento Geral (nem do Drive nem local).")
                 return None
         try:
+            if hasattr(file_to_read, "seek"):
+                file_to_read.seek(0)
             df = pd.read_excel(file_to_read)
             df.columns = df.columns.astype(str).str.strip()
             df = apply_column_aliases(df)
